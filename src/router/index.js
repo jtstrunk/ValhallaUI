@@ -35,7 +35,7 @@ const router = createRouter({
     {
       path: '/profile/:username',
       name: 'Profile',
-      component: () => import("../components/Profile.vue"),
+      component: () => import("../components/Profile/Profile.vue"),
     },
     {
       path: '/game/:gamename',

@@ -1,46 +1,38 @@
 <template>
     <div style="display: flex; flex-direction: column; align-items: center; overflow-x: hidden;">
+        <!-- Column so the header stretches to the same width as the Recent Games section. -->
+        <div style="display: flex; flex-direction: column;">
         <div>
             <div class="section" id="profileHeader">
                 <div id="profileInformation">
                     <img id="profilePicture" :src="profileImageSrc" @error="setDefaultImage" onclick="location.href='/profile?name=current'">
                     <div id="profileDetails">
-                        <div>
-                            <p id="profileName" :style="nameStyle">{{ this.userName }}</p>
-                            <p v-if="this.users.includes(userName) && this.userStats.location != 'None'" id="profileLocation">{{ this.userStats.location }}</p>
-                        </div>
-                        <div v-if="logginUser != userName && this.users.includes(userName)">
-                            <button v-if="userRelationship === 'Follow'" id="follow" @click="FollowUser(userName)">Follow</button>
-                            <button v-else-if="userRelationship === 'Unfollow'" id="unfollow" @click="UnfollowUser(userName)">Unfollow</button>
+                        <p id="profileName" :style="nameStyle">{{ this.userName }}</p>
+                        <div id="followBlock" v-if="this.users.includes(userName)">
+                            <div id="followCounts">
+                                <span class="followCount" @click="showpopup('Followers')"><strong>{{ this.followers.length }}</strong> Followers</span>
+                                <span class="followCount" @click="showpopup('Following')"><strong>{{ this.following.length }}</strong> Following</span>
+                            </div>
+                            <template v-if="logginUser != userName">
+                                <button v-if="userRelationship === 'Follow'" id="follow" @click="FollowUser(userName)">Follow</button>
+                                <button v-else-if="userRelationship === 'Unfollow'" id="unfollow" @click="UnfollowUser(userName)">Unfollow</button>
+                            </template>
                         </div>
                     </div>
                 </div>
-                <div id="statHolder" style="margin-right: 10px;">
-                    <div class="stat">
-                        <div style="display: flex; flex-direction: row; justify-content: space-around; width: 100%;">
-                            <div class="followHeader" @click="showpopup('Followers')">
-                                <p class="statHeader">Followers</p>
-                                <p class="statDetail">{{ this.followers.length }}</p>
-                            </div>
-                            <div  class="followHeader" @click="showpopup('Following')">
-                                <p class="statHeader">Following</p>
-                                <p class="statDetail">{{ this.following.length }}</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="stat" style="margin-top: 15px">
-                        <div style="display: flex; flex-direction: row; justify-content: space-around; width: 100%;">
-                            <div style="display: flex; flex-direction: column; align-items: center;">
-                                <p class="statHeader">Games Played</p>
-                                <p class="statDetail">{{ userStats.gamesplayed ?? 0 }}</p>
-                            </div>
-                            <div style="display: flex; flex-direction: column; align-items: center;">
-                                <p class="statHeader">Games Won</p>
-                                <p class="statDetail">{{ userStats.gameswon ?? 0 }}</p>
+                <div id="statHolder">
+                    <div class="stat overallStat">
+                        <p class="overallTitle">Win Percentage</p>
+                        <div class="overallRow">
+                            <p class="overallPercent">{{ overallWinPercent }}%</p>
+                            <div class="overallCounts">
+                                <p><strong>{{ userStats.gamesplayed ?? 0 }}</strong> Played</p>
+                                <p><strong>{{ userStats.gameswon ?? 0 }}</strong> Won</p>
                             </div>
                         </div>
                     </div>
                 </div>
+                <WinRateByPlayerCount class="fullRow" v-if="userStats.winpercentbyplayercount?.length" :stats="userStats.winpercentbyplayercount"/>
             </div>
         </div>
         <div class="section" id="gamesHeader" >
@@ -59,6 +51,7 @@
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     </div>
     <div id="overlay" v-if="this.showDialog" @click="this.showDialog=!this.showDialog"></div>
@@ -88,7 +81,8 @@
 
 <script>
 import axios from "axios"
-import RecentGame from './RecentGame.vue'
+import RecentGame from '../RecentGame.vue'
+import WinRateByPlayerCount from './WinRateByPlayerCount.vue'
 import { userState } from '/src/state/userState'
 
 export default {
@@ -121,7 +115,8 @@ export default {
         }
     },
     components: {
-        RecentGame
+        RecentGame,
+        WinRateByPlayerCount
     },
     methods: {
         showpopup(term) {
@@ -132,9 +127,9 @@ export default {
             let profilePictures = ['josh', 'john', 'ethangambles', 'Hibby']
             if(!profilePictures.includes(user)) {
                 let name = 'Guest'
-                return new URL(`../assets/profilepictures/${name}.png`, import.meta.url).href
+                return new URL(`../../assets/profilepictures/${name}.png`, import.meta.url).href
             }
-            return new URL(`../assets/profilepictures/${user}.png`, import.meta.url).href
+            return new URL(`../../assets/profilepictures/${user}.png`, import.meta.url).href
         },
         navigateToProfile(name) {
             this.$router.push(`/profile/${name}`);
@@ -150,7 +145,7 @@ export default {
             this.showDialog = false;
         },
         setDefaultImage(event) {
-            event.target.src = new URL('../assets/profilepictures/Guest.png', import.meta.url).href;
+            event.target.src = new URL('../../assets/profilepictures/Guest.png', import.meta.url).href;
         },
         async fetchUsers() {
             axios.get(`${import.meta.env.VITE_API_URL}/getusers`, {
@@ -323,7 +318,7 @@ export default {
             }
         },
         profileImageSrc() {
-            return new URL(`../assets/profilepictures/${this.userName}.png`, import.meta.url).href
+            return new URL(`../../assets/profilepictures/${this.userName}.png`, import.meta.url).href
         },
         nameStyle() {
             return {
@@ -332,6 +327,11 @@ export default {
         },
         buttonText() {
             return this.userRelationship;
+        },
+        overallWinPercent() {
+            const played = this.userStats.gamesplayed ?? 0;
+            if (!played) return "0.00";
+            return (((this.userStats.gameswon ?? 0) / played) * 100).toFixed(2);
         },
         formattedDate(){
             let parts = this.recentGames[0].date.split('-');
@@ -364,20 +364,29 @@ export default {
 </script>
 
 <style scoped>
+/* Same 4 columns and gap as the WinRateByPlayerCount tiles, so the stats card lines up with the last tile. */
 #profileHeader {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    width: 815px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 12px;
+    padding: 10px 20px 10px 18px;
     position: sticky;
     top: 60px;
 }
 #profileInformation {
+    grid-column: 1 / 4;
     width: 140px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-left: 8px;
+}
+#statHolder {
+    grid-column: 4;
+    align-self: start;
+    margin-top: 8px;
+}
+.fullRow {
+    grid-column: 1 / -1;
 }
 #profilePicture {
     width: 140px;
@@ -392,9 +401,20 @@ export default {
     width: 350px;
     font-size: xx-large;
     color: white;
-    margin-top: 5px;
+    margin-top: 10px;
     margin-bottom: 8px;
     font-family: 'Manolo Mono', sans-serif !important;
+}
+#followBlock {
+    padding-top: 5px;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 8px;
+}
+#followBlock button {
+    width: 100%;
+    margin-top: 0px;
+    cursor: pointer;
 }
 #profileLocation {
     width: 350px;
@@ -425,7 +445,8 @@ export default {
     border-radius: 5px;
 }
 .stat {
-    width: 240px;
+    width: 100%;
+    box-sizing: border-box;
     height: 75px;
     background-color: #3A3B3C;
     display: flex;
@@ -435,13 +456,21 @@ export default {
     border-radius: 8px;
 
 }
-.followHeader {
+#followCounts {
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    gap: 16px;
 }
-.followHeader:hover {
-    cursor: pointer;    
+.followCount {
+    color: #b0b3b8;
+    font-family: 'Manolo Mono', sans-serif !important;
+    cursor: pointer;
+}
+.followCount strong {
+    color: white;
+}
+.followCount:hover {
+    text-decoration: underline;
 }
 .statHeader {
     color: white;
@@ -459,6 +488,41 @@ export default {
     margin-top: 0px;
     margin-bottom: 10px;
     font-family: 'Manolo Mono', sans-serif !important;
+}
+.overallStat {
+    height: auto;
+    padding: 16px 12px;
+    gap: 12px;
+}
+.overallRow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+.overallTitle {
+    font-size: small;
+}
+.overallStat p {
+    color: white;
+    margin: 0px;
+    font-family: 'Manolo Mono', sans-serif !important;
+}
+.overallPercent {
+    font-size: x-large;
+}
+.overallCounts {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+}
+.overallCounts p {
+    font-size: small;
+    color: #b0b3b8 !important;
+}
+.overallCounts strong {
+    color: white;
 }
 
 #gamesContainter{
@@ -577,11 +641,24 @@ export default {
     }
 
     #profileHeader {
+        display: flex;
         flex-direction: column;
         width: 385px;
+        padding: 5px;
         margin-left: 10px;
         /* margin-top: 45px; */
         overflow-x: hidden;
+    }
+    #profileInformation {
+        margin-left: 8px;
+    }
+    .overallPercent {
+        font-size: large;
+    }
+    .stat.overallStat {
+        height: auto;
+        padding: 6px 10px;
+        gap: 4px;
     }
     #profilePicture {
         width: 80px;
@@ -592,12 +669,10 @@ export default {
     #profileDetails {
         margin-top: 8px;
         padding-bottom: 20px;
-        display: flex;
-        flex-direction: row;
     }
     #profileName {
         font-size: x-large;
-        width: 185px;
+        width: 270px;
     }
     #profileLocation {
         width: 185px;
@@ -605,10 +680,12 @@ export default {
     #statHolder {
         display: flex;
         flex-direction: row;
-        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
         margin: 0px !important;
     }
     #statHolder .stat {
+        flex: 1;
         margin-top: 0px !important;
     }
     .stat {
