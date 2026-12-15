@@ -21,16 +21,8 @@
                     </div>
                 </div>
                 <div id="statHolder">
-                    <div class="stat overallStat">
-                        <p class="overallTitle">Win Percentage</p>
-                        <div class="overallRow">
-                            <p class="overallPercent">{{ overallWinPercent }}%</p>
-                            <div class="overallCounts">
-                                <p><strong>{{ userStats.gamesplayed ?? 0 }}</strong> Played</p>
-                                <p><strong>{{ userStats.gameswon ?? 0 }}</strong> Won</p>
-                            </div>
-                        </div>
-                    </div>
+                    <WinRateTile label="Overall" :wins="overallRecord.wins" :games="overallRecord.games"
+                        :fairShare="overallRecord.fairShare"/>
                 </div>
                 <WinRateByPlayerCount class="fullRow" v-if="userStats.winpercentbyplayercount?.length" :stats="userStats.winpercentbyplayercount"/>
             </div>
@@ -82,7 +74,8 @@
 <script>
 import axios from "axios"
 import RecentGame from '../RecentGame.vue'
-import WinRateByPlayerCount from './WinRateByPlayerCount.vue'
+import WinRateByPlayerCount, { playerCounts } from './WinRateByPlayerCount.vue'
+import WinRateTile from './WinRateTile.vue'
 import { userState } from '/src/state/userState'
 
 export default {
@@ -116,7 +109,8 @@ export default {
     },
     components: {
         RecentGame,
-        WinRateByPlayerCount
+        WinRateByPlayerCount,
+        WinRateTile
     },
     methods: {
         showpopup(term) {
@@ -328,10 +322,17 @@ export default {
         buttonText() {
             return this.userRelationship;
         },
-        overallWinPercent() {
-            const played = this.userStats.gamesplayed ?? 0;
-            if (!played) return "0.00";
-            return (((this.userStats.gameswon ?? 0) / played) * 100).toFixed(2);
+        // Totals across the player-count groups (solo games excluded), with a fair share
+        // weighted by how many games were played at each player count.
+        overallRecord() {
+            const rows = this.userStats.winpercentbyplayercount ?? [];
+            let wins = 0, games = 0, expectedWins = 0;
+            for (const row of rows) {
+                wins += row.wins;
+                games += row.games;
+                expectedWins += row.games / (playerCounts[row.playercount] ?? 2);
+            }
+            return { wins, games, fairShare: games ? (expectedWins / games) * 100 : 50 };
         },
         formattedDate(){
             let parts = this.recentGames[0].date.split('-');
@@ -372,10 +373,11 @@ export default {
     padding: 10px 20px 10px 18px;
     position: sticky;
     top: 60px;
+    z-index: 10;
 }
 #profileInformation {
     grid-column: 1 / 4;
-    width: 140px;
+    width: 100px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -389,13 +391,12 @@ export default {
     grid-column: 1 / -1;
 }
 #profilePicture {
-    width: 140px;
-    height: 140px;
+    width: 100px;
+    height: 100px;
     border-radius: 50%;
 }
 #profileDetails {
     margin-left: 20px;
-    padding-bottom: 45px;
 }
 #profileName {
     width: 350px;
@@ -488,41 +489,6 @@ export default {
     margin-top: 0px;
     margin-bottom: 10px;
     font-family: 'Manolo Mono', sans-serif !important;
-}
-.overallStat {
-    height: auto;
-    padding: 16px 12px;
-    gap: 12px;
-}
-.overallRow {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-}
-.overallTitle {
-    font-size: small;
-}
-.overallStat p {
-    color: white;
-    margin: 0px;
-    font-family: 'Manolo Mono', sans-serif !important;
-}
-.overallPercent {
-    font-size: x-large;
-}
-.overallCounts {
-    display: flex;
-    flex-direction: row;
-    gap: 16px;
-}
-.overallCounts p {
-    font-size: small;
-    color: #b0b3b8 !important;
-}
-.overallCounts strong {
-    color: white;
 }
 
 #gamesContainter{
@@ -652,14 +618,6 @@ export default {
     #profileInformation {
         margin-left: 8px;
     }
-    .overallPercent {
-        font-size: large;
-    }
-    .stat.overallStat {
-        height: auto;
-        padding: 6px 10px;
-        gap: 4px;
-    }
     #profilePicture {
         width: 80px;
         height: 80px;
@@ -684,7 +642,8 @@ export default {
         width: 100%;
         margin: 0px !important;
     }
-    #statHolder .stat {
+    #statHolder .stat,
+    #statHolder > * {
         flex: 1;
         margin-top: 0px !important;
     }
