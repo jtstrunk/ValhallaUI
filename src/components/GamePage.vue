@@ -1,43 +1,43 @@
 <template>
     <div style="display: flex; flex-direction: column; align-items: center; overflow-x: hidden;">
-        <div class="section">
+        <div style="margin-top:10px">
             <div id="profileHeader">
                 <img class="gamePicture" :src="gameImage">
-                <div>
-                    <h2 class="font" style="width: 245px; margin-top: 10px; margin-bottom: 10px;">{{ gameName }}</h2>
-                    <h3 class="font" style="margin-top: 10px; margin-bottom: 8px;">{{ this.gamePlayerCounts[gameName] }}</h3>
-                    <p id="gameContext">{{ gameContext }}</p>
+                <div style="flex: 1; min-width: 0;">
+                    <h2 class="font" style="width: 245px; margin-top: 2px; margin-bottom: 0px;">{{ gameName }}</h2>
+                    <h3 class="font" style="margin-top: 4px; margin-bottom: 8px; font-size: 15px;">{{ this.gamePlayerCounts[gameName] }}</h3>
+                    <div id="gameInformation" class="statBox compact" v-if="gameName !== 'Slay the Spire'">
+                        <div class="stat">
+                            <p class="statLabel">Wins</p>
+                            <p>{{ userWins }}</p>
+                        </div>
+                        <div class="stat">
+                            <p class="statLabel">Plays</p>
+                            <p>{{ userPlays }}</p>
+                        </div>
+                        <div class="stat">
+                            <p class="statLabel">Win Rate</p>
+                            <p>{{ (userWinPercent * 100).toFixed(2) }}%</p>
+                        </div>
+                    </div>
+                    <div id="gameInformation" class="statBox compact" v-if="gameName === 'Slay the Spire'">
+                        <div class="stat">
+                            <p class="statLabel">Plays</p>
+                            <p>{{ this.stsplays }}</p>
+                        </div>
+                        <div class="stat">
+                            <p class="statLabel">Wins</p>
+                            <p>{{ this.stswins }}</p>
+                        </div>
+                        <div class="stat">
+                            <p class="statLabel">Max Ascension</p>
+                            <p>{{ this.ascension }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <p style="margin-left: 8px; margin-bottom: 0px; font-family: 'Manolo Mono', sans-serif !important;">Your Stats</p>
-            <div id="gameInformation" v-if="gameName !== 'Slay the Spire'">
-                <div class="stat">
-                    <p>{{ userPlays }}</p>
-                    <p>Plays</p>
-                </div>
-                <div class="stat">
-                    <p>{{ userWins }}</p>
-                    <p>Wins</p>
-                </div>
-                <div class="stat">
-                    <p>{{ (userWinPercent * 100).toFixed(2) }}%</p>
-                    <p>Win Rate</p>
-                </div>
-            </div>
-            <div id="gameInformation" v-if="gameName === 'Slay the Spire'">
-                <div class="stat">
-                    <p>{{ this.stsplays }}</p>
-                    <p>Plays</p>
-                </div>
-                <div class="stat">
-                    <p>{{ this.stswins }}</p>
-                    <p>Wins</p>
-                </div>
-                <div class="stat">
-                    <p>{{ this.ascension }}</p>
-                    <p>Max Ascension</p>
-                </div>
-            </div>
+            <WinRateByPlayerCount v-if="gameName !== 'Slay the Spire' && playerCountStats.length"
+                :stats="playerCountStats" :maxPerRow="3"/>
             <div id="gameInformation" v-if="gameName === 'Slay the Spire'" style="color: white; margin-top: 20px; font-family: 'Manolo Mono', sans-serif !important;">
                 Most played character: The {{ capitalizedCharacterName }} ({{ this.characterPlays }} plays)
             </div>
@@ -80,6 +80,7 @@
 <script>
 import axios from "axios"
 import RecentGame from './RecentGame.vue'
+import WinRateByPlayerCount from './Profile/WinRateByPlayerCount.vue'
 import { userState } from '/src/state/userState'
 import { mapState } from 'pinia'
 import { useSupportedGamesStore } from '@/stores/supportedGames'
@@ -113,11 +114,12 @@ export default {
             stsplays: null,
             ascension: null,
             characterName: null,
-            characterPlays: null
+            characterPlays: null,
+            playerCountStats: []
         }
     },
     components: {
-
+        WinRateByPlayerCount
     },
     methods: {
         async fetchGameInformation(user, game) {
@@ -133,6 +135,7 @@ export default {
                 this.userPlays = this.gameData.userinformation[0].plays;
                 this.userWins = this.gameData.userinformation[0].wins;
                 this.userWinPercent = this.userWins / this.userPlays;
+                this.playerCountStats = this.gameData.winpercentbyplayercount ?? [];
 
                 if(this.gameData.gameplaycount > 5) {
                     let miniumCountGames = this.gameData.winpercent
@@ -254,7 +257,60 @@ export default {
     font-family: 'Manolo Mono', sans-serif !important;
     margin: 4px 0;
 }
-
+.statBox {
+    box-sizing: border-box;
+    margin-top: 10px;
+    border-radius: 8px;
+    /* background-color: #3A3B3C; */
+    overflow: hidden;
+    justify-content: stretch !important;
+    padding: 4px;
+}
+.statBox .stat {
+    flex: 1;
+    margin-top: 0px;
+    padding: 6px 10px;
+    align-items: flex-start;
+}
+.statBox .stat p {
+    margin: 2px 0;
+}
+.statBox .statLabel {
+    font-size: small;
+    color: #b0b3b8;
+}
+.statBox .stat p:not(.statLabel) {
+    font-size: x-large;
+}
+#gameInformation.statBox {
+    margin-top: 28px;
+    width: 90%;
+}
+/* Smaller version that sits in the header next to the game image. */
+.statBox.compact {
+    margin-top: 0px;
+    padding: 2px;
+    padding-left: 0px;
+}
+.statBox.compact .stat {
+    padding: 4px 8px;
+}
+/* Start the "Plays" text on the same line as the game name above it. */
+.statBox.compact .stat:first-child {
+    padding-left: 0px;
+}
+.statBox.compact .stat p {
+    margin: 1px 0;
+}
+.statBox.compact .statLabel {
+    font-size: 12px;
+}
+.statBox.compact .stat p:not(.statLabel) {
+    font-size: larger;
+}
+.statBox .stat + .stat {
+    border-left: 2px solid #5a5b5c;
+}
 #winPercentHeader {
     display: flex;
     flex-direction: row;

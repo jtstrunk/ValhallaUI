@@ -397,6 +397,7 @@ export default {
 }
 #profileDetails {
     margin-left: 20px;
+    margin-bottom: 30px;
 }
 #profileName {
     width: 350px;
