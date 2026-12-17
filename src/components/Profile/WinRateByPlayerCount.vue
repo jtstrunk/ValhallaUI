@@ -19,6 +19,11 @@ import WinRateTile from './WinRateTile.vue'
 // "5+" is treated as 5 players. Solo games ("1") use the 2-player expected win rate.
 export const playerCounts = { "1": 2, "2": 2, "3": 3, "4": 4, "5+": 5 };
 
+// Expected win % for an average player at this player count.
+export function fairShareFor(playercount) {
+    return 100 / (playerCounts[playercount] ?? parseInt(playercount));
+}
+
 export default {
     name: "WinRateByPlayerCount",
     components: {
@@ -51,7 +56,7 @@ export default {
     },
     methods: {
         fairShare(row) {
-            return 100 / (playerCounts[row.playercount] ?? parseInt(row.playercount));
+            return fairShareFor(row.playercount);
         }
     }
 }

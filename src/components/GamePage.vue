@@ -9,15 +9,17 @@
                     <div id="gameInformation" class="statBox compact" v-if="gameName !== 'Slay the Spire'">
                         <div class="stat">
                             <p class="statLabel">Wins</p>
-                            <p>{{ userWins }}</p>
+                            <p style="font-size: 23px !important;">{{ userWins }}</p>
                         </div>
                         <div class="stat">
                             <p class="statLabel">Plays</p>
-                            <p>{{ userPlays }}</p>
+                            <p style="font-size: 22px !important;">{{ userPlays }}</p>
                         </div>
                         <div class="stat">
                             <p class="statLabel">Win Rate</p>
                             <p>{{ (userWinPercent * 100).toFixed(2) }}%</p>
+                            <WinRateBar :wins="playerCountStats[0].wins"
+                                :games="playerCountStats[0].games" :fairShare="fairShareFor(playerCountStats[0].playercount)"/>
                         </div>
                     </div>
                     <div id="gameInformation" class="statBox compact" v-if="gameName === 'Slay the Spire'">
@@ -36,7 +38,7 @@
                     </div>
                 </div>
             </div>
-            <WinRateByPlayerCount v-if="gameName !== 'Slay the Spire' && playerCountStats.length"
+            <WinRateByPlayerCount v-if="gameName !== 'Slay the Spire' && playerCountStats.length > 1"
                 :stats="playerCountStats" :maxPerRow="3"/>
             <div id="gameInformation" v-if="gameName === 'Slay the Spire'" style="color: white; margin-top: 20px; font-family: 'Manolo Mono', sans-serif !important;">
                 Most played character: The {{ capitalizedCharacterName }} ({{ this.characterPlays }} plays)
@@ -80,7 +82,8 @@
 <script>
 import axios from "axios"
 import RecentGame from './RecentGame.vue'
-import WinRateByPlayerCount from './Profile/WinRateByPlayerCount.vue'
+import WinRateByPlayerCount, { fairShareFor } from './Profile/WinRateByPlayerCount.vue'
+import WinRateBar from './Profile/WinRateBar.vue'
 import { userState } from '/src/state/userState'
 import { mapState } from 'pinia'
 import { useSupportedGamesStore } from '@/stores/supportedGames'
@@ -119,9 +122,11 @@ export default {
         }
     },
     components: {
-        WinRateByPlayerCount
+        WinRateByPlayerCount,
+        WinRateBar
     },
     methods: {
+        fairShareFor,
         async fetchGameInformation(user, game) {
             axios.get(`${import.meta.env.VITE_API_URL}/getgameinformation/${user}/${game}`, {
             withCredentials: false,
@@ -219,6 +224,9 @@ export default {
     display: flex;
     flex-direction: row;
     width: 480px;
+    /* Keeps the win rate tooltip above the sections that come after the header. */
+    position: relative;
+    z-index: 10;
 }
 .gamePicture {
     width: 130px; 
@@ -283,7 +291,7 @@ export default {
     font-size: x-large;
 }
 #gameInformation.statBox {
-    margin-top: 28px;
+    margin-top: 8px;
     width: 90%;
 }
 /* Smaller version that sits in the header next to the game image. */
@@ -291,6 +299,8 @@ export default {
     margin-top: 0px;
     padding: 2px;
     padding-left: 0px;
+    /* Let the win rate tooltip extend past the box instead of being clipped. */
+    overflow: visible;
 }
 .statBox.compact .stat {
     padding: 4px 8px;
