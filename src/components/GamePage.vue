@@ -9,17 +9,17 @@
                     <div id="gameInformation" class="statBox compact" v-if="gameName !== 'Slay the Spire'">
                         <div class="stat">
                             <p class="statLabel">Wins</p>
-                            <p style="font-size: 23px !important;">{{ userWins }}</p>
+                            <p style="font-size: 24px !important;">{{ userWins }}</p>
                         </div>
                         <div class="stat">
                             <p class="statLabel">Plays</p>
-                            <p style="font-size: 22px !important;">{{ userPlays }}</p>
+                            <p style="font-size: 24px !important;">{{ userPlays }}</p>
                         </div>
                         <div class="stat">
                             <p class="statLabel">Win Rate</p>
                             <p>{{ (userWinPercent * 100).toFixed(2) }}%</p>
-                            <WinRateBar :wins="playerCountStats[0].wins"
-                                :games="playerCountStats[0].games" :fairShare="fairShareFor(playerCountStats[0].playercount)"/>
+                            <WinRateBar v-if="overallRecord.games" :wins="overallRecord.wins"
+                                :games="overallRecord.games" :fairShare="overallRecord.fairShare"/>
                         </div>
                     </div>
                     <div id="gameInformation" class="statBox compact" v-if="gameName === 'Slay the Spire'">
@@ -126,7 +126,6 @@ export default {
         WinRateBar
     },
     methods: {
-        fairShareFor,
         async fetchGameInformation(user, game) {
             axios.get(`${import.meta.env.VITE_API_URL}/getgameinformation/${user}/${game}`, {
             withCredentials: false,
@@ -188,6 +187,15 @@ export default {
     },
     computed: {
         ...mapState(useSupportedGamesStore, ['gamePlayerCounts']),
+        overallRecord() {
+            let wins = 0, games = 0, expectedWins = 0;
+            for (const row of this.playerCountStats) {
+                wins += row.wins;
+                games += row.games;
+                expectedWins += row.games * fairShareFor(row.playercount) / 100;
+            }
+            return { wins, games, fairShare: games ? (expectedWins / games) * 100 : 50 };
+        },
         gameImage() {
             const cleanedGameName = this.gameName.replace(/[\s:]/g, '');
             return new URL(`../assets/addgame/${cleanedGameName}.webp`, import.meta.url).href;

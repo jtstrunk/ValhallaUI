@@ -67,6 +67,13 @@ const router = createRouter({
       name: 'AutoClank',
       component: () => import("../components/AutoClank.vue"),
     },
+    // Dev-only sandbox for trying out new game card designs; left out of production builds.
+    ...(import.meta.env.DEV ? [{
+      path: '/testing',
+      name: 'Testing',
+      component: () => import("../components/Testing.vue"),
+      meta: { requiresAuth: true }
+    }] : []),
   ],
 })
 
