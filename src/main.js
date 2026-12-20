@@ -2,6 +2,9 @@
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { createVuetify } from 'vuetify'
+import 'vuetify/styles'
+import '@mdi/font/css/materialdesignicons.css'
 import PrimeVue from 'primevue/config';
 import App from './App.vue'
 import router from './router'
@@ -14,6 +17,7 @@ import ToastService from 'primevue/toastservice';
 const app = createApp(App)
 
 app.use(createPinia());
+app.use(createVuetify());
 app.use(router);
 app.use(store)
 app.use(PrimeVue);

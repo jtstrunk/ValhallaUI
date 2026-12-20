@@ -67,13 +67,29 @@ const router = createRouter({
       name: 'AutoClank',
       component: () => import("../components/AutoClank.vue"),
     },
-    // Dev-only sandbox for trying out new game card designs; left out of production builds.
-    ...(import.meta.env.DEV ? [{
+    // Testing routes, only available to josh.
+    {
       path: '/testing',
       name: 'Testing',
       component: () => import("../components/Testing.vue"),
-      meta: { requiresAuth: true }
-    }] : []),
+      meta: { requiresAuth: true, allowedUser: 'josh' }
+    },
+    {
+      path: '/testing/insert',
+      name: 'TestInsertRecord',
+      component: () => import("../components/TestInsertRecord.vue"),
+      props: {
+        gameInformation: {
+          gameid: 1,
+          gamename: 'Moonrakers',
+          minimumplayercount: 2,
+          maximumplayercount: 5,
+          sortorder: 1,
+          playcount: 80
+        }
+      },
+      meta: { requiresAuth: true, allowedUser: 'josh' }
+    },
   ],
 })
 
@@ -81,6 +97,9 @@ router.beforeEach((to, from, next) => {
   if (to.meta.requiresAuth && !userState.isLoggedIn) {
     // Redirect to login page if the route requires authentication and user is not logged in
     next('/login')
+  } else if (to.meta.allowedUser && userState.username !== to.meta.allowedUser) {
+    // Redirect to home if the route is restricted to a different user
+    next('/')
   } else if (to.path === '/login' && userState.isLoggedIn) {
     // Redirect to home if user is already logged in and tries to access login page
     next('/')

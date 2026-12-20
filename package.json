@@ -9,6 +9,7 @@
     "preview": "vite preview --mode production"
   },
   "dependencies": {
+    "@mdi/font": "^7.4.47",
     "axios": "^1.7.9",
     "linq": "^4.0.3",
     "pinia": "^3.0.4",
@@ -17,11 +18,13 @@
     "vue-router": "^4.5.0",
     "vue-toggles": "^2.2.1",
     "vue3-toastify": "^0.2.8",
+    "vuetify": "^4.4.1",
     "vuex": "^4.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
     "vite": "^6.1.0",
-    "vite-plugin-vue-devtools": "^7.7.2"
+    "vite-plugin-vue-devtools": "^7.7.2",
+    "vite-plugin-vuetify": "^2.1.3"
   }
 }
